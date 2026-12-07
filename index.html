@@ -1,0 +1,1531 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <title>Shape Escape: Arrow Puzzles</title>
+
+  
+
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      -webkit-user-select: none;
+      user-select: none;
+      margin: 0;
+      background: #e9eee9;
+      color: #233c38;
+      font-family: system-ui, -apple-system, sans-serif;
+      overscroll-behavior: none;
+    }
+    button { font: inherit; border: 0; cursor: pointer; touch-action: manipulation; }
+    button:disabled { opacity: .4; }
+    #app {
+      max-width: 600px;
+      height: 100dvh;
+      min-height: 480px;
+      margin: auto;
+      background: #fcfbf7;
+      display: flex;
+      flex-direction: column;
+      padding: 18px 20px max(18px, env(safe-area-inset-bottom));
+    }
+    header { display: flex; align-items: center; justify-content: space-between; }
+    header button {
+      background: #edf1e9;
+      color: #386655;
+      font-size: 24px;
+      border-radius: 16px;
+      width: 44px;
+      height: 44px;
+    }
+    .head { text-align: center; }
+    .eyebrow {
+      font-size: 10px;
+      letter-spacing: 2px;
+      font-weight: 800;
+      color: #71857c;
+      text-transform: uppercase;
+    }
+    h2 { font-size: 19px; margin: 4px 0; }
+    .stats { display: flex; justify-content: space-between; align-items: center; margin-top: 15px; }
+    .pill {
+      background: #edf1e9;
+      padding: 8px 12px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 750;
+      color: #607267;
+    }
+    #hearts { color: #e67c80; font-size: 25px; letter-spacing: 3px; }
+    .shape-heading { text-align: center; margin-top: 18px; }
+    .shape-heading h1 { font-size: 28px; letter-spacing: -1px; margin: 5px 0; }
+    .shape-heading p { margin: 0; color: #879089; font-size: 12px; }
+    .board {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+    #board { touch-action: none; display: block; }
+    .progress {
+      height: 4px;
+      border-radius: 4px;
+      background: #e8ede5;
+      margin: 0 18px 12px;
+      overflow: hidden;
+    }
+    #progress { height: 100%; background: #71a286; transition: width .3s; }
+    #message { text-align: center; color: #78857c; font-size: 12px; min-height: 33px; padding: 0 8px; }
+    .tools { display: flex; gap: 10px; justify-content: center; }
+    .tools button {
+      flex: 1;
+      max-width: 130px;
+      padding: 12px 5px;
+      border-radius: 17px;
+      color: #356249;
+      background: #edf2e8;
+      font-weight: 750;
+      font-size: 13px;
+    }
+    .tools small { display: block; margin-top: 4px; font-size: 10px; font-weight: 500; color: #748678; }
+    .overlay {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: #1f3a3155;
+      padding: 22px;
+      z-index: 3;
+      backdrop-filter: blur(6px);
+    }
+    .overlay.show { display: flex; }
+    .card {
+      max-height: 95dvh;
+      overflow: auto;
+      width: 100%;
+      max-width: 390px;
+      background: #fcfbf7;
+      border-radius: 30px;
+      padding: 28px;
+      text-align: center;
+      box-shadow: 0 20px 70px #12352426;
+    }
+    .card h1 { font-size: 32px; line-height: 1.12; letter-spacing: -1px; margin: 14px 0; }
+    .card p { color: #7a867d; line-height: 1.6; font-size: 13px; }
+    .primary, .secondary {
+      display: block;
+      width: 100%;
+      border-radius: 15px;
+      padding: 15px;
+      margin-top: 12px;
+      font-weight: 750;
+    }
+    .primary { background: #376d51; color: white; }
+    .secondary { background: #eaf0e5; color: #49694f; }
+    .hero {
+      width: 150px;
+      height: 150px;
+      margin: 18px auto 10px;
+      background: #f3e9df;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+    }
+    .hero canvas { width: 125px; height: 125px; }
+    .row { display: flex; align-items: center; justify-content: space-between; margin: 22px 0; }
+    .row input { width: 24px; height: 24px; accent-color: #376d51; }
+    .counter { font-size: 12px; color: #7d897f; margin-top: 14px; }
+    #win { background: #d5e7dcef; }
+    #confetti { position: absolute; inset: 0; pointer-events: none; width: 100%; height: 100%; }
+    #win .card { z-index: 1; }
+    .gallery { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 20px; }
+    .tile { background: #eef1e8; border-radius: 15px; padding: 12px 2px; font-size: 25px; }
+    .tile small { font-size: 9px; display: block; color: #697b6c; margin-top: 7px; }
+    .tile.locked { filter: grayscale(1); opacity: .45; }
+    .status { background: #eff2e9; border-radius: 10px; padding: 8px; font-size: 11px; color: #608267; }
+
+    body.dark { background: #102620; color: #e2eddf; }
+    body.dark #app, body.dark .card { background: #182e27; color: #e2eddf; }
+    body.dark .pill, body.dark header button, body.dark .tools button, body.dark .secondary, body.dark .tile, body.dark .status {
+      background: #294336;
+      color: #c1d8bd;
+    }
+    body.dark .hero { background: #304235; }
+    body.dark .progress { background: #294336; }
+
+    @media (max-height: 660px) {
+      #app { padding-top: 9px; }
+      .shape-heading { margin-top: 8px; }
+      .shape-heading h1 { font-size: 22px; }
+      .stats { margin-top: 8px; }
+      .card { padding: 20px; }
+      .hero { width: 110px; height: 110px; margin: 8px auto; }
+      .hero canvas { width: 95px; height: 95px; }
+    }
+
+    button:focus-visible { outline: 3px solid #d6a944; outline-offset: 3px; }
+
+    @media (min-width: 700px) and (min-aspect-ratio: 6/5) {
+      #app {
+        max-width: 1200px;
+        min-height: 300px;
+        display: grid;
+        grid-template-columns: 260px minmax(0, 1fr);
+        grid-template-rows: 62px 56px minmax(70px, 1fr) 10px 42px 72px;
+        column-gap: 34px;
+        padding: 22px 30px;
+      }
+      header { grid-column: 1; grid-row: 1; }
+      .stats { grid-column: 1; grid-row: 2; margin-top: 0; }
+      .shape-heading { grid-column: 1; grid-row: 3; align-self: center; margin-top: 0; }
+      .shape-heading h1 { font-size: 34px; }
+      .board { grid-column: 2; grid-row: 1/7; height: 100%; width: 100%; }
+      .progress { grid-column: 1; grid-row: 4; margin: 0 0 5px; }
+      #message { grid-column: 1; grid-row: 5; align-self: center; }
+      .tools { grid-column: 1; grid-row: 6; align-self: end; }
+      .tools button { padding: 12px 3px; }
+      .head .eyebrow { font-size: 9px; }
+      header button { width: 39px; height: 39px; }
+    }
+
+    @media (max-width: 699px) and (max-height: 520px) {
+      #app { min-height: 360px; }
+      .shape-heading p { display: none; }
+      .shape-heading { margin-top: 2px; }
+      .shape-heading h1 { font-size: 18px; }
+      header button { height: 32px; width: 32px; }
+      h2 { font-size: 16px; }
+      .stats { margin-top: 2px; }
+      .pill { padding: 4px 8px; }
+      #hearts { font-size: 20px; }
+      .tools button { padding: 8px 4px; }
+      .progress { margin-bottom: 4px; }
+      #message { min-height: 23px; font-size: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header>
+      <button id="home" aria-label="Main menu">‹</button>
+      <div class="head">
+        <div class="eyebrow">SHAPE ESCAPE</div>
+        <h2 id="level"></h2>
+      </div>
+      <button id="settings" aria-label="Settings">⚙</button>
+    </header>
+    <div class="stats">
+      <span class="pill">↗ <span id="count"></span> left</span>
+      <span id="hearts"></span>
+      <span class="pill" id="difficulty"></span>
+    </div>
+    <div class="shape-heading">
+      <div class="eyebrow" id="pack"></div>
+      <h1 id="shape-name"></h1>
+      <p>One shape. A new way out.</p>
+    </div>
+    <div class="board">
+      <canvas id="board" aria-label="Animal or fruit arrow puzzle. Tap arrows with a clear exit."></canvas>
+    </div>
+    <div class="progress"><div id="progress"></div></div>
+    <div id="message"></div>
+    <div class="tools">
+      <button id="hint">☀ Hint<small id="hints"></small></button>
+      <button id="guide">↗ Paths<small>See exit directions</small></button>
+      <button id="zoom">⊕ Zoom<small>Pinch, drag &amp; tap</small></button>
+    </div>
+  </div>
+
+  <div id="menu" class="overlay show">
+    <div class="card">
+      <div class="eyebrow">LITTLE SHAPES · ENDLESS PUZZLES</div>
+      <div class="hero"><canvas id="menu-art" width="300" height="300"></canvas></div>
+      <h1>A little twist.<br>A lovely escape.</h1>
+      <p>Untangle animals and fruits.<br>Discover a new arrangement every level.</p>
+      <button class="primary" id="play">Start exploring</button>
+      <button class="secondary" id="collection">My collection</button>
+      <p>Tap a clear arrow to let it escape.<br>A blocked tap costs a heart. Pinch or zoom for tiny arrows.</p>
+      <p style="font-size:10px">Keyboard: ← / → select · Enter release<br>H hint · Z zoom · G paths</p>
+    </div>
+  </div>
+
+  <div id="options" class="overlay">
+    <div class="card">
+      <h2>Your quiet corner</h2>
+      <label class="row">Sound effects<input id="sound" type="checkbox"></label>
+      <label class="row">Vibration<input id="vibration" type="checkbox"></label>
+      <label class="row">Dark theme<input id="dark" type="checkbox"></label>
+      <button class="secondary" id="restart">Restart level</button>
+      <button class="primary" id="close">Keep playing</button>
+    </div>
+  </div>
+
+  <div id="album" class="overlay">
+    <div class="card">
+      <div class="eyebrow">SMALL WINS, LOVELY THINGS</div>
+      <h1>Your collection</h1>
+      <p>Clear a shape to collect it. Shapes return with fresh arrow arrangements.</p>
+      <div class="gallery" id="gallery"></div>
+      <p id="collected"></p>
+      <button id="album-close" class="primary">Back</button>
+    </div>
+  </div>
+
+  <div id="lose" class="overlay">
+    <div class="card">
+      <h1>A fresh start?</h1>
+      <p>Look for an open exit. Use a hint or zoom in to choose your arrow.</p>
+      <button class="primary" id="retry">Try this shape again</button>
+    </div>
+  </div>
+
+  <div id="win" class="overlay">
+    <canvas id="confetti"></canvas>
+    <div class="card">
+      <div class="eyebrow">A SHAPE WELL SOLVED</div>
+      <div class="hero"><canvas id="win-art" width="300" height="300"></canvas></div>
+      <h1 id="win-title"></h1>
+      <div class="status" id="collect-status"></div>
+      <p id="wintext"></p>
+      <button class="primary" id="next">Next shape →</button>
+      <button class="secondary" id="winhome">Main menu</button>
+    </div>
+  </div>
+
+  <script>
+  /* Thin wrapper around YouTube Playables SDK (ytgame) with local fallback outside Playables. */
+  (function(root) {
+    'use strict';
+
+    const sdk = typeof ytgame !== 'undefined' ? ytgame : null;
+    const isPlayables = Boolean(sdk && sdk.IN_PLAYABLES_ENV);
+
+    let firstFrameSent = false;
+    let readySent = false;
+    let loadCompleted = !isPlayables;
+    let ytAudioEnabled = true;
+
+    function localGet(k, d) {
+      try {
+        return JSON.parse(localStorage.getItem(k)) ?? d;
+      } catch {
+        return d;
+      }
+    }
+
+    function localSet(k, v) {
+      try {
+        localStorage.setItem(k, JSON.stringify(v));
+      } catch {}
+    }
+
+    function firstFrameReady() {
+      if (firstFrameSent) return;
+      firstFrameSent = true;
+      try {
+        sdk?.game?.firstFrameReady?.();
+      } catch (err) {
+        logError(err);
+      }
+    }
+
+    function gameReady() {
+      if (readySent) return;
+      readySent = true;
+      firstFrameReady();
+      try {
+        sdk?.game?.gameReady?.();
+      } catch (err) {
+        logError(err);
+      }
+    }
+
+    async function loadState(defaults) {
+      if (!isPlayables || !sdk?.game?.loadData) {
+        loadCompleted = true;
+        return {
+          level: localGet('arrow-shapes-level', defaults.level),
+          sound: localGet('arrow-sound', defaults.sound),
+          vibration: localGet('arrow-vibration', defaults.vibration),
+          dark: localGet('arrow-dark', defaults.dark),
+          collected: localGet('arrow-collection', defaults.collected)
+        };
+      }
+
+      try {
+        const raw = await sdk.game.loadData();
+        loadCompleted = true;
+        if (!raw) return { ...defaults };
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object') return { ...defaults };
+        return {
+          level: parsed.level ?? defaults.level,
+          sound: typeof parsed.sound === 'boolean' ? parsed.sound : defaults.sound,
+          vibration: typeof parsed.vibration === 'boolean' ? parsed.vibration : defaults.vibration,
+          dark: typeof parsed.dark === 'boolean' ? parsed.dark : defaults.dark,
+          collected: Array.isArray(parsed.collected) ? parsed.collected : defaults.collected
+        };
+      } catch (err) {
+        loadCompleted = true;
+        logError(err);
+        return { ...defaults };
+      }
+    }
+
+    async function saveState(payload) {
+      const serialized = JSON.stringify(payload);
+      if (typeof serialized.isWellFormed === 'function' && !serialized.isWellFormed()) {
+        return;
+      }
+      if (!isPlayables || !sdk?.game?.saveData) {
+        localSet('arrow-shapes-level', payload.level);
+        localSet('arrow-sound', payload.sound);
+        localSet('arrow-vibration', payload.vibration);
+        localSet('arrow-dark', payload.dark);
+        localSet('arrow-collection', payload.collected);
+        return;
+      }
+      // YouTube Playables requires loadData() to complete before saveData().
+      if (!loadCompleted) return;
+      try {
+        await sdk.game.saveData(serialized);
+      } catch (err) {
+        logError(err);
+      }
+    }
+
+    function initAudio(onChange) {
+      try {
+        if (isPlayables && typeof sdk?.system?.isAudioEnabled === 'function') {
+          ytAudioEnabled = Boolean(sdk.system.isAudioEnabled());
+        }
+        onChange(ytAudioEnabled);
+        if (isPlayables && typeof sdk?.system?.onAudioEnabledChange === 'function') {
+          sdk.system.onAudioEnabledChange(enabled => {
+            ytAudioEnabled = Boolean(enabled);
+            onChange(ytAudioEnabled);
+          });
+        }
+      } catch (err) {
+        logError(err);
+      }
+    }
+
+    function isAudioAllowed(userSoundEnabled) {
+      return Boolean(userSoundEnabled && ytAudioEnabled);
+    }
+
+    function bindLifecycle({ onPause, onResume }) {
+      if (isPlayables) {
+        try {
+          sdk?.system?.onPause?.(() => onPause());
+          sdk?.system?.onResume?.(() => onResume());
+        } catch (err) {
+          logError(err);
+        }
+      } else {
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden) onPause();
+          else onResume();
+        });
+      }
+    }
+
+    function logError(err) {
+      try {
+        if (isPlayables && typeof sdk?.health?.logError === 'function') {
+          sdk.health.logError();
+        }
+      } catch {}
+      if (err) console.error(err);
+    }
+
+    root.PlayablesBridge = {
+      isPlayables,
+      firstFrameReady,
+      gameReady,
+      loadState,
+      saveState,
+      initAudio,
+      isAudioAllowed,
+      bindLifecycle,
+      logError
+    };
+  })(typeof window !== 'undefined' ? window : globalThis);
+  </script>
+
+  <script>
+  /* Original shape masks and deterministic, reverse-solvable arrow generator. */
+  (function(root) {
+    'use strict';
+
+    const shapes = [
+      { name: 'Apple', pack: 'Fruit garden', color: '#ed656f', icon: '🍎', poly: [[49,19],[48,8],[55,6],[54,18],[65,9],[80,9],[73,20],[59,24],[70,21],[84,25],[92,38],[93,55],[86,75],[73,91],[60,94],[50,89],[40,94],[27,91],[14,75],[7,55],[8,38],[16,25],[30,21],[43,25]] },
+      { name: 'Cat', pack: 'Animal friends', color: '#e8a858', icon: '🐱', poly: [[12,43],[10,7],[36,24],[48,21],[63,24],[88,7],[87,43],[95,56],[93,72],[82,85],[65,93],[35,93],[18,85],[7,72],[5,56]] },
+      { name: 'Strawberry', pack: 'Fruit garden', color: '#ef6682', icon: '🍓', poly: [[45,21],[36,5],[50,13],[61,4],[60,20],[79,12],[72,28],[88,32],[94,45],[87,64],[73,82],[54,96],[46,96],[27,82],[13,64],[6,45],[12,32],[28,28],[21,12],[40,21]] },
+      { name: 'Fish', pack: 'Animal friends', color: '#57b9cc', icon: '🐟', poly: [[4,31],[25,42],[35,29],[48,24],[62,9],[66,25],[80,31],[92,43],[97,53],[91,64],[79,76],[64,81],[55,93],[47,80],[33,71],[25,63],[4,76],[10,52]] },
+      { name: 'Pear', pack: 'Fruit garden', color: '#a6bd58', icon: '🍐', poly: [[48,19],[48,7],[55,5],[55,19],[66,10],[78,12],[65,23],[59,23],[64,32],[67,43],[79,56],[88,70],[88,81],[80,91],[66,96],[34,96],[20,91],[12,81],[12,70],[21,56],[33,43],[36,32],[40,23]] },
+      { name: 'Rabbit', pack: 'Animal friends', color: '#b59bdb', icon: '🐰', poly: [[22,45],[18,26],[19,9],[25,3],[32,7],[38,24],[40,40],[58,40],[63,21],[70,5],[77,3],[83,10],[81,28],[76,45],[88,58],[92,72],[85,87],[69,95],[31,95],[15,87],[8,72],[12,58]] },
+      { name: 'Pineapple', pack: 'Fruit garden', color: '#e6ac46', icon: '🍍', poly: [[32,32],[17,11],[37,21],[39,3],[51,20],[62,3],[63,21],[83,11],[68,32],[82,43],[87,62],[83,80],[72,92],[50,97],[28,92],[17,80],[13,62],[18,43]] },
+      { name: 'Butterfly', pack: 'Animal friends', color: '#9294e5', icon: '🦋', poly: [[46,30],[43,13],[48,23],[52,23],[57,13],[54,30],[69,13],[84,6],[94,14],[96,34],[86,52],[94,65],[91,82],[78,93],[65,87],[55,69],[53,91],[47,91],[45,69],[35,87],[22,93],[9,82],[6,65],[14,52],[4,34],[6,14],[16,6],[31,13]] },
+      { name: 'Cherry', pack: 'Fruit garden', color: '#d94e67', icon: '🍒', poly: [[51,18],[44,8],[53,5],[58,17],[72,11],[84,15],[75,24],[59,24],[66,42],[77,52],[83,66],[78,82],[64,91],[49,88],[41,75],[43,58],[51,44],[45,35],[36,47],[41,62],[38,79],[26,90],[12,86],[7,72],[13,56],[26,44],[43,25]] },
+      { name: 'Turtle', pack: 'Animal friends', color: '#63b38c', icon: '🐢', poly: [[10,46],[17,37],[26,42],[33,31],[49,26],[66,30],[76,41],[88,37],[96,45],[95,55],[85,58],[77,55],[75,67],[65,75],[59,75],[58,88],[50,89],[49,75],[36,75],[31,88],[23,86],[26,70],[21,59],[10,56]] }
+    ];
+
+    const D = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+
+    function rng(seed) {
+      return () => {
+        seed |= 0;
+        seed = (seed + 0x6D2B79F5) | 0;
+        let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function inside(poly, x, y) {
+      let yes = false;
+      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const [a, b] = poly[i];
+        const [c, d] = poly[j];
+        if ((b > y) !== (d > y) && x < ((c - a) * (y - b)) / (d - b) + a) yes = !yes;
+      }
+      return yes;
+    }
+
+    function blocked(a, list) {
+      const [x, y] = a.cells[a.cells.length - 1];
+      return list.some(
+        b =>
+          b.id !== a.id &&
+          b.tiles.some(([u, v]) => (u - x) * a.dy === (v - y) * a.dx && (u - x) * a.dx + (v - y) * a.dy > 0)
+      );
+    }
+
+    function solvable(list) {
+      const occupied = new Set();
+      for (const a of list) {
+        const [x, y] = a.cells[a.cells.length - 1];
+        for (let i = 1; i < 60; i++) {
+          if (occupied.has(x + a.dx * i + ',' + (y + a.dy * i))) return false;
+        }
+        for (const c of a.tiles) {
+          const k = c.join(',');
+          if (occupied.has(k)) return false;
+          occupied.add(k);
+        }
+      }
+      return true;
+    }
+
+    function generate(level) {
+      const shapeIndex = (level - 1) % shapes.length;
+      const shape = shapes[shapeIndex];
+      const n = 19 + 2 * Math.min(3, Math.floor((level - 1) / 24));
+      const random = rng(((level % 2147483647) * 1973 + 91));
+      const mask = [];
+      const remaining = new Set();
+      const arrows = [];
+      const key = (x, y) => x + ',' + y;
+
+      for (let y = 0; y < n; y++) {
+        for (let x = 0; x < n; x++) {
+          if (inside(shape.poly, (x * 100) / (n - 1), (y * 100) / (n - 1))) {
+            mask.push([x, y]);
+            remaining.add(key(x, y));
+          }
+        }
+      }
+
+      function clear(x, y, dx, dy) {
+        for (let u = x + dx, v = y + dy; u >= 0 && v >= 0 && u < n && v < n; u += dx, v += dy) {
+          if (remaining.has(key(u, v))) return false;
+        }
+        return true;
+      }
+
+      while (remaining.size) {
+        const candidates = [];
+        for (const [x, y] of mask) {
+          if (!remaining.has(key(x, y))) continue;
+          for (const [dx, dy] of D) {
+            if (clear(x, y, dx, dy)) {
+              candidates.push({ x, y, dx, dy, long: remaining.has(key(x - dx, y - dy)) });
+            }
+          }
+        }
+        const long = candidates.filter(c => c.long);
+        const pool = long.length ? long : candidates;
+        if (!pool.length) throw new Error('No peelable edge');
+
+        let { x, y, dx, dy } = pool[Math.floor(random() * pool.length)];
+        const tiles = [[x, y]];
+        const own = new Set([key(x, y)]);
+        let u = x - dx;
+        let v = y - dy;
+
+        if (remaining.has(key(u, v))) {
+          tiles.push([u, v]);
+          own.add(key(u, v));
+          const len = 3 + Math.floor(random() * (5 + Math.min(5, Math.floor(level / 16))));
+          for (let j = 2; j < len; j++) {
+            const choices = D
+              .map(([a, b]) => [u + a, v + b])
+              .filter(
+                ([a, b]) =>
+                  remaining.has(key(a, b)) &&
+                  !own.has(key(a, b)) &&
+                  inside(shape.poly, ((a + u) * 50) / (n - 1), ((b + v) * 50) / (n - 1))
+              );
+            if (!choices.length) break;
+            [u, v] = choices[Math.floor(random() * choices.length)];
+            tiles.push([u, v]);
+            own.add(key(u, v));
+          }
+        }
+
+        let cells = tiles.slice().reverse();
+        if (cells.length === 1) {
+          const dirs = candidates.filter(
+            c => c.x === x && c.y === y && inside(shape.poly, ((x - c.dx * 0.30) * 100) / (n - 1), ((y - c.dy * 0.30) * 100) / (n - 1))
+          );
+          if (dirs.length) {
+            const d = dirs[Math.floor(random() * dirs.length)];
+            dx = d.dx;
+            dy = d.dy;
+          }
+          cells = [[x - dx * 0.30, y - dy * 0.30], [x, y]];
+        }
+
+        tiles.forEach(([a, b]) => remaining.delete(key(a, b)));
+        arrows.push({ id: arrows.length, cells, tiles, dx, dy });
+      }
+
+      arrows.reverse();
+      if (!solvable(arrows)) throw new Error('Invalid generated level');
+      return { level, n, shapeIndex, mask, arrows, coverage: 1 };
+    }
+
+    const api = { shapes, D, rng, inside, blocked, solvable, generate };
+    if (typeof module !== 'undefined') module.exports = api;
+    root.ShapeEngine = api;
+  })(typeof window !== 'undefined' ? window : globalThis);
+  </script>
+
+  <script>
+  'use strict';
+
+  const $ = id => document.getElementById(id);
+  const cv = $('board');
+  const ctx = cv.getContext('2d');
+  const E = ShapeEngine;
+  const P = PlayablesBridge;
+  const MIN_ZOOM = 1;
+  const MAX_ZOOM = 3;
+
+  let level = 1;
+  let sound = true;
+  let vibration = true;
+  let dark = false;
+  let collected = [];
+
+  let g;
+  let arrows = [];
+  let hearts = 3;
+  let hints = 3;
+  let guide = false;
+  let busy = false;
+  let pausedByHost = false;
+  let highlight = -1;
+  let flash = -1;
+  let flight = null;
+  let audio;
+  let zoom = 1;
+  let panX = 0;
+  let panY = 0;
+  let w = 300;
+  let scale = 1;
+  let offset = 12;
+  let run = 0;
+  let keyboardId = -1;
+  let confettiRafId = 0;
+
+  const activePointers = new Map();
+  let gesture = null;
+
+  function sanitizeLevel(val) {
+    return Math.max(1, Math.min(Number.MAX_SAFE_INTEGER - 1, Math.floor(Number(val) || 1)));
+  }
+
+  function sanitizeCollected(arr) {
+    if (!Array.isArray(arr)) return [];
+    return [...new Set(arr.filter(i => Number.isInteger(i) && i >= 0 && i < E.shapes.length))];
+  }
+
+  function currentSavePayload() {
+    return { level, sound, vibration, dark, collected };
+  }
+
+  function persistState() {
+    P.saveState(currentSavePayload());
+  }
+
+  function clampPan() {
+    if (zoom <= MIN_ZOOM) {
+      zoom = MIN_ZOOM;
+      panX = 0;
+      panY = 0;
+      return;
+    }
+    const lim = (w * (zoom - 1)) / 2;
+    panX = Math.max(-lim, Math.min(lim, panX));
+    panY = Math.max(-lim, Math.min(lim, panY));
+  }
+
+  function syncZoomButton() {
+    $('zoom').firstChild.textContent = zoom > 1 ? '⊖ Fit' : '⊕ Zoom';
+  }
+
+  function setZoomAt(nextZoom, clientX, clientY) {
+    const clamped = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, nextZoom));
+    if (Math.abs(clamped - zoom) < 0.001) return;
+
+    if (clamped <= MIN_ZOOM) {
+      zoom = MIN_ZOOM;
+      panX = 0;
+      panY = 0;
+      syncZoomButton();
+      draw();
+      return;
+    }
+
+    const r = cv.getBoundingClientRect();
+    const anchorX = clientX ?? r.left + w / 2;
+    const anchorY = clientY ?? r.top + w / 2;
+    const localX = anchorX - r.left - w / 2;
+    const localY = anchorY - r.top - w / 2;
+
+    const worldX = (localX - panX) / zoom;
+    const worldY = (localY - panY) / zoom;
+    zoom = clamped;
+    panX = localX - worldX * zoom;
+    panY = localY - worldY * zoom;
+    clampPan();
+    syncZoomButton();
+    draw();
+  }
+
+  function shapePath(c, s, size, x = 0, y = 0) {
+    c.beginPath();
+    s.poly.forEach(([a, b], i) => {
+      const px = x + (a * size) / 100;
+      const py = y + (b * size) / 100;
+      if (i === 0) c.moveTo(px, py);
+      else c.lineTo(px, py);
+    });
+    c.closePath();
+  }
+
+  function art(id, index) {
+    const c = $(id).getContext('2d');
+    const s = E.shapes[index];
+
+    c.clearRect(0, 0, 300, 300);
+    c.save();
+    c.translate(15, 15);
+    shapePath(c, s, 270);
+    c.fillStyle = s.color;
+    c.fill();
+    c.strokeStyle = '#ffffff55';
+    c.lineWidth = 5;
+    c.stroke();
+
+    c.scale(2.7, 2.7);
+    c.lineCap = 'round';
+    c.lineJoin = 'round';
+
+    const line = (pts, col, width) => {
+      c.beginPath();
+      pts.forEach(([x, y], i) => (i === 0 ? c.moveTo(x, y) : c.lineTo(x, y)));
+      c.strokeStyle = col;
+      c.lineWidth = width;
+      c.stroke();
+    };
+
+    const dot = (x, y, r, col) => {
+      c.beginPath();
+      c.arc(x, y, r, 0, Math.PI * 2);
+      c.fillStyle = col;
+      c.fill();
+    };
+
+    if (s.pack === 'Fruit garden') {
+      if (index === 8) {
+        line([[51, 20], [58, 38], [67, 52]], '#5d8a47', 3.2);
+        line([[51, 20], [45, 36], [30, 50]], '#5d8a47', 3.2);
+        dot(66, 67, 3.5, '#f7b2c0');
+        dot(24, 67, 3.5, '#f7b2c0');
+      } else {
+        line([[48, 22], [53, 12]], '#527c44', 6);
+        if (index === 2) {
+          for (let y = 40; y < 83; y += 13) {
+            for (let x = 24; x < 80; x += 17) {
+              if (E.inside(s.poly, x, y)) line([[x, y], [x - 1, y + 3]], '#ffe8ac', 2);
+            }
+          }
+        } else if (index === 6) {
+          for (let x = 23; x < 82; x += 14) {
+            line([[x, 42], [Math.min(82, x + 30), 84]], '#fff1bd88', 2);
+          }
+          for (let x = 24; x < 81; x += 14) {
+            line([[x, 85], [Math.min(80, x + 30), 43]], '#fff1bd88', 2);
+          }
+        } else {
+          line([[25, 44], [21, 54], [23, 64]], '#ffffff88', 5);
+        }
+      }
+    }
+
+    if (index === 1 || index === 5) {
+      dot(34, 60, 3, '#37463d');
+      dot(66, 60, 3, '#37463d');
+      dot(50, 71, 3, '#d27583');
+      line([[43, 77], [50, 80], [57, 77]], '#624f55', 2);
+      if (index === 1) {
+        line([[12, 67], [28, 70]], '#715337', 1.5);
+        line([[72, 70], [89, 67]], '#715337', 1.5);
+      }
+    }
+
+    if (index === 3) {
+      dot(78, 48, 5, '#fcfbf7');
+      dot(80, 48, 2.5, '#29434b');
+      line([[59, 40], [55, 53], [59, 68]], '#32829a', 2);
+    }
+
+    if (index === 7) {
+      line([[50, 30], [50, 82]], '#595b8a', 5);
+      [[23, 30], [77, 30], [25, 70], [75, 70]].forEach(([x, y]) => dot(x, y, 9, '#d6ccf1'));
+    }
+
+    if (index === 9) {
+      line([[52, 28], [52, 73]], '#438968', 2.2);
+      line([[34, 48], [69, 48]], '#438968', 2.2);
+      line([[39, 34], [65, 64]], '#438968', 1.8);
+      line([[65, 34], [39, 64]], '#438968', 1.8);
+      dot(17, 46, 2.3, '#233c38');
+    }
+
+    c.restore();
+  }
+
+  function ensureAudio() {
+    if (!audio) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) audio = new AudioCtx();
+    }
+    return audio;
+  }
+
+  function syncAudioState(ytEnabled) {
+    const ctxAudio = ensureAudio();
+    if (!ctxAudio) return;
+    if (!ytEnabled || pausedByHost) {
+      if (ctxAudio.state === 'running') ctxAudio.suspend().catch(() => {});
+    } else if (sound && ctxAudio.state === 'suspended') {
+      ctxAudio.resume().catch(() => {});
+    }
+  }
+
+  function resumeAudio() {
+    if (pausedByHost || !P.isAudioAllowed(sound)) return Promise.resolve();
+    const ctxAudio = ensureAudio();
+    if (ctxAudio && ctxAudio.state !== 'running') {
+      return ctxAudio.resume().catch(() => {});
+    }
+    return Promise.resolve();
+  }
+
+  function tone(f, d = 0.1) {
+    if (pausedByHost || !P.isAudioAllowed(sound)) return;
+    try {
+      const ctxAudio = ensureAudio();
+      if (!ctxAudio) return;
+      if (ctxAudio.state !== 'running') {
+        ctxAudio.resume().catch(() => {});
+      }
+      const o = ctxAudio.createOscillator();
+      const v = ctxAudio.createGain();
+      o.connect(v);
+      v.connect(ctxAudio.destination);
+      o.frequency.value = f;
+      v.gain.setValueAtTime(0.06, ctxAudio.currentTime);
+      v.gain.exponentialRampToValueAtTime(0.001, ctxAudio.currentTime + d);
+      o.start();
+      o.stop(ctxAudio.currentTime + d);
+    } catch {}
+  }
+
+  function show(id, on = true) {
+    $(id).classList.toggle('show', on);
+    if (id === 'win' && !on && confettiRafId) {
+      cancelAnimationFrame(confettiRafId);
+      confettiRafId = 0;
+    }
+  }
+
+  function stats() {
+    $('level').textContent = 'Level ' + level;
+    $('count').textContent = arrows.length;
+    $('hearts').textContent = '♥'.repeat(hearts) + '♡'.repeat(3 - hearts);
+    $('hints').textContent = hints + ' remaining';
+    $('hint').disabled = hints === 0;
+    $('difficulty').textContent = level < 25 ? 'Gentle' : level < 73 ? 'Tricky' : 'Expert';
+    $('play').textContent = 'Play · Level ' + level;
+    $('progress').style.width = (100 * (1 - arrows.length / g.arrows.length)) + '%';
+  }
+
+  function start() {
+    run++;
+    if (confettiRafId) {
+      cancelAnimationFrame(confettiRafId);
+      confettiRafId = 0;
+    }
+    g = E.generate(level);
+    arrows = g.arrows.slice();
+    hearts = 3;
+    hints = 3;
+    highlight = -1;
+    flash = -1;
+    flight = null;
+    busy = false;
+    guide = false;
+    keyboardId = -1;
+    activePointers.clear();
+    gesture = null;
+    zoom = 1;
+    panX = 0;
+    panY = 0;
+
+    const s = E.shapes[g.shapeIndex];
+    $('pack').textContent = s.pack;
+    $('shape-name').textContent = s.name;
+    $('message').textContent = 'Tap a free arrow. Clear the ' + s.name.toLowerCase() + '.';
+    syncZoomButton();
+    document.body.classList.toggle('dark', dark);
+    art('menu-art', g.shapeIndex);
+    stats();
+    resize();
+    P.firstFrameReady();
+  }
+
+  function resize() {
+    const b = cv.parentElement.getBoundingClientRect();
+    w = Math.max(100, Math.min(b.width, b.height));
+    cv.style.width = w + 'px';
+    cv.style.height = w + 'px';
+    const d = Math.min(3, window.devicePixelRatio || 1);
+    cv.width = Math.round(w * d);
+    cv.height = Math.round(w * d);
+    ctx.setTransform(d, 0, 0, d, 0, 0);
+    offset = 12;
+    scale = (w - offset * 2) / (g.n - 1);
+    clampPan();
+    draw();
+  }
+
+  function stroke(cells, color, alpha = 1) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = ctx.fillStyle = color;
+    ctx.lineWidth = Math.max(1.8, scale * 0.15);
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    cells.forEach(([x, y], i) => {
+      const px = offset + x * scale;
+      const py = offset + y * scale;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    });
+    ctx.stroke();
+
+    const h = cells.at(-1);
+    const p = cells.at(-2);
+    if (h && p) {
+      let dx = h[0] - p[0];
+      let dy = h[1] - p[1];
+      const len = Math.hypot(dx, dy);
+      if (len) {
+        dx /= len;
+        dy /= len;
+        const x = offset + h[0] * scale;
+        const y = offset + h[1] * scale;
+        const s = scale * 0.36;
+        ctx.beginPath();
+        ctx.moveTo(x + dx, y + dy);
+        ctx.lineTo(x - dx * s - dy * s * 0.58, y - dy * s + dx * s * 0.58);
+        ctx.lineTo(x - dx * s + dy * s * 0.58, y - dy * s - dx * s * 0.58);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  function shifted(a, t) {
+    const p = a.cells;
+    const h = p.at(-1);
+    const full = p.concat([[h[0] + a.dx * (g.n * 3 + 30), h[1] + a.dy * (g.n * 3 + 30)]]);
+    const out = [];
+    let left = t;
+
+    for (let i = 1; i < full.length; i++) {
+      const u = full[i - 1];
+      const v = full[i];
+      const len = Math.hypot(v[0] - u[0], v[1] - u[1]);
+      if (left >= len) {
+        left -= len;
+        continue;
+      }
+      out.push([u[0] + ((v[0] - u[0]) * left) / len, u[1] + ((v[1] - u[1]) * left) / len]);
+      out.push(...full.slice(i));
+      break;
+    }
+
+    let remain = p.slice(1).reduce((s, v, i) => s + Math.hypot(v[0] - p[i][0], v[1] - p[i][1]), 0);
+    const res = [out[0]];
+    for (let i = 1; i < out.length; i++) {
+      const u = out[i - 1];
+      const v = out[i];
+      const len = Math.hypot(v[0] - u[0], v[1] - u[1]);
+      if (remain <= len) {
+        res.push([u[0] + ((v[0] - u[0]) * remain) / len, u[1] + ((v[1] - u[1]) * remain) / len]);
+        break;
+      }
+      res.push(v);
+      remain -= len;
+    }
+    return res;
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, w, w);
+    ctx.save();
+    ctx.translate(w / 2 + panX, w / 2 + panY);
+    ctx.scale(zoom, zoom);
+    ctx.translate(-w / 2, -w / 2);
+
+    const s = E.shapes[g.shapeIndex];
+    shapePath(ctx, s, w - 2 * offset, offset, offset);
+    ctx.fillStyle = dark ? '#213b31' : '#f0f1e7';
+    ctx.fill();
+
+    for (const a of arrows) {
+      if (flight?.id === a.id) continue;
+      if ((guide && a.id === highlight) || (guide && highlight < 0 && !E.blocked(a, arrows))) {
+        const h = a.cells.at(-1);
+        ctx.save();
+        ctx.setLineDash([2, 5]);
+        stroke([h, [h[0] + a.dx * g.n, h[1] + a.dy * g.n]], '#a3bdb2', 0.45);
+        ctx.restore();
+      }
+      const color =
+        a.id === flash
+          ? '#ea6875'
+          : a.id === highlight
+            ? '#d59a2d'
+            : a.id === keyboardId
+              ? '#5494bd'
+              : dark
+                ? '#d1e3cc'
+                : '#294740';
+      stroke(a.cells, color);
+    }
+
+    if (flight) {
+      stroke(shifted(flight, flight.t), '#75aa85');
+    }
+    ctx.restore();
+  }
+
+  function act(id) {
+    if (pausedByHost || busy || hearts === 0) return;
+    const a = arrows.find(item => item.id === id);
+    if (!a) return;
+
+    const token = run;
+    if (E.blocked(a, arrows)) {
+      busy = true;
+      hearts--;
+      flash = id;
+      tone(160, 0.16);
+      if (vibration && navigator.vibrate) navigator.vibrate(50);
+      $('message').textContent = 'An arrow is in the way. Try a different exit.';
+      stats();
+      draw();
+      setTimeout(() => {
+        if (run !== token) return;
+        flash = -1;
+        busy = false;
+        draw();
+        if (hearts === 0) show('lose');
+      }, 280);
+      return;
+    }
+
+    busy = true;
+    highlight = -1;
+    if (keyboardId === id) keyboardId = -1;
+    tone(580);
+    flight = { ...a, t: 0 };
+    const begin = performance.now();
+
+    function frame(now) {
+      if (run !== token || !flight) return;
+      if (pausedByHost) {
+        requestAnimationFrame(frame);
+        return;
+      }
+      flight.t = (now - begin) / 17;
+      draw();
+      if (flight.t < a.cells.length + g.n + 2) {
+        requestAnimationFrame(frame);
+        return;
+      }
+      flight = null;
+      arrows = arrows.filter(item => item.id !== id);
+      busy = false;
+      stats();
+      draw();
+      if (!arrows.length) win();
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  function hit(clientX, clientY) {
+    if (pausedByHost || busy || hearts === 0 || document.querySelector('.overlay.show')) return;
+    const r = cv.getBoundingClientRect();
+    const px = (clientX - r.left - w / 2 - panX) / zoom + w / 2;
+    const py = (clientY - r.top - w / 2 - panY) / zoom + w / 2;
+    const x = (px - offset) / scale;
+    const y = (py - offset) / scale;
+
+    let best = null;
+    let dist = zoom > 1 ? 0.44 : 0.36;
+
+    for (const a of arrows) {
+      for (let i = 1; i < a.cells.length; i++) {
+        const [u, v] = a.cells[i - 1];
+        const [s, t] = a.cells[i];
+        const dx = s - u;
+        const dy = t - v;
+        const lenSq = dx * dx + dy * dy;
+        if (!lenSq) continue;
+        const k = Math.max(0, Math.min(1, ((x - u) * dx + (y - v) * dy) / lenSq));
+        const d = Math.hypot(x - u - k * dx, y - v - k * dy);
+        if (d < dist) {
+          dist = d;
+          best = a;
+        }
+      }
+    }
+
+    if (best) act(best.id);
+  }
+
+  function initGestureState() {
+    const pts = [...activePointers.values()];
+    if (pts.length === 1) {
+      const [p] = pts;
+      gesture = {
+        mode: 'pan',
+        startX: p.x,
+        startY: p.y,
+        origPanX: panX,
+        origPanY: panY,
+        moved: false
+      };
+    } else if (pts.length >= 2) {
+      const [a, b] = pts;
+      const dist = Math.max(12, Math.hypot(b.x - a.x, b.y - a.y));
+      const midX = (a.x + b.x) / 2;
+      const midY = (a.y + b.y) / 2;
+      const r = cv.getBoundingClientRect();
+      const localMidX = midX - r.left - w / 2;
+      const localMidY = midY - r.top - w / 2;
+      gesture = {
+        mode: 'pinch',
+        startDist: dist,
+        startZoom: zoom,
+        worldMidX: (localMidX - panX) / zoom,
+        worldMidY: (localMidY - panY) / zoom,
+        moved: true
+      };
+    } else {
+      gesture = null;
+    }
+  }
+
+  cv.addEventListener('pointerdown', e => {
+    if (pausedByHost || busy || document.querySelector('.overlay.show')) return;
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    try {
+      cv.setPointerCapture(e.pointerId);
+    } catch {}
+    initGestureState();
+  });
+
+  cv.addEventListener('pointermove', e => {
+    if (!activePointers.has(e.pointerId)) return;
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (!gesture || pausedByHost) return;
+
+    const pts = [...activePointers.values()];
+    if (gesture.mode === 'pinch' && pts.length >= 2) {
+      const [a, b] = pts;
+      const dist = Math.max(12, Math.hypot(b.x - a.x, b.y - a.y));
+      const nextZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, gesture.startZoom * (dist / gesture.startDist)));
+      const midX = (a.x + b.x) / 2;
+      const midY = (a.y + b.y) / 2;
+      const r = cv.getBoundingClientRect();
+      const localMidX = midX - r.left - w / 2;
+      const localMidY = midY - r.top - w / 2;
+
+      zoom = nextZoom;
+      if (zoom <= MIN_ZOOM) {
+        zoom = MIN_ZOOM;
+        panX = 0;
+        panY = 0;
+      } else {
+        panX = localMidX - gesture.worldMidX * zoom;
+        panY = localMidY - gesture.worldMidY * zoom;
+        clampPan();
+      }
+      syncZoomButton();
+      draw();
+      return;
+    }
+
+    if (gesture.mode === 'pan') {
+      const dx = e.clientX - gesture.startX;
+      const dy = e.clientY - gesture.startY;
+      if (Math.hypot(dx, dy) > 8) gesture.moved = true;
+      if (gesture.moved && zoom > MIN_ZOOM) {
+        panX = gesture.origPanX + dx;
+        panY = gesture.origPanY + dy;
+        clampPan();
+        draw();
+      }
+    }
+  });
+
+  function finishPointer(e) {
+    const hadPointer = activePointers.has(e.pointerId);
+    const wasTap = hadPointer && activePointers.size === 1 && gesture && !gesture.moved && e.type === 'pointerup';
+    const tapX = e.clientX;
+    const tapY = e.clientY;
+    activePointers.delete(e.pointerId);
+
+    if (activePointers.size > 0) {
+      initGestureState();
+    } else {
+      gesture = null;
+      if (wasTap) hit(tapX, tapY);
+    }
+  }
+
+  cv.addEventListener('pointerup', finishPointer);
+  cv.addEventListener('pointercancel', finishPointer);
+
+  cv.addEventListener(
+    'wheel',
+    e => {
+      if (pausedByHost || busy || document.querySelector('.overlay.show')) return;
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+      setZoomAt(zoom * factor, e.clientX, e.clientY);
+    },
+    { passive: false }
+  );
+
+  $('hint').onclick = () => {
+    if (pausedByHost || busy || !hints || !hearts) return;
+    const a = arrows.find(item => !E.blocked(item, arrows));
+    if (!a) return;
+    highlight = a.id;
+    hints--;
+    tone(730);
+    stats();
+    if (zoom > 1) {
+      const h = a.cells.at(-1);
+      panX = -(offset + h[0] * scale - w / 2) * zoom;
+      panY = -(offset + h[1] * scale - w / 2) * zoom;
+      clampPan();
+    }
+    draw();
+    $('message').textContent = 'The golden arrow has a clear way out.';
+  };
+
+  $('guide').onclick = () => {
+    guide = !guide;
+    draw();
+    $('message').textContent = guide ? 'Dotted paths mark open exits.' : 'Tap a clear arrow to let it escape.';
+  };
+
+  $('zoom').onclick = () => {
+    if (zoom > 1) {
+      setZoomAt(1);
+      $('message').textContent = 'Whole shape view.';
+    } else {
+      setZoomAt(1.85);
+      $('message').textContent = 'Pinch or drag to explore. Tap to release an arrow.';
+    }
+  };
+
+  $('play').onclick = () => {
+    show('menu', false);
+    tone(440);
+    resize();
+  };
+
+  $('home').onclick = () => {
+    if (!busy) show('menu');
+  };
+
+  $('settings').onclick = () => {
+    if (!busy) {
+      $('sound').checked = sound;
+      $('vibration').checked = vibration;
+      $('dark').checked = dark;
+      show('options');
+    }
+  };
+
+  $('close').onclick = () => show('options', false);
+
+  $('sound').onchange = e => {
+    sound = e.target.checked;
+    persistState();
+    if (sound) resumeAudio().then(() => tone(660));
+  };
+
+  $('vibration').onchange = e => {
+    vibration = e.target.checked;
+    persistState();
+  };
+
+  $('dark').onchange = e => {
+    dark = e.target.checked;
+    persistState();
+    document.body.classList.toggle('dark', dark);
+    draw();
+  };
+
+  $('restart').onclick = () => {
+    show('options', false);
+    start();
+  };
+
+  $('retry').onclick = () => {
+    show('lose', false);
+    start();
+  };
+
+  $('collection').onclick = () => {
+    $('gallery').innerHTML = E.shapes
+      .map((s, i) => {
+        const unlocked = collected.includes(i);
+        return (
+          '<div class="tile ' +
+          (unlocked ? '' : 'locked') +
+          '">' +
+          (unlocked
+            ? '<canvas width="300" height="300" id="collect-art-' +
+              i +
+              '" style="width:48px;height:48px"></canvas>'
+            : '?') +
+          '<small>' +
+          s.name +
+          '</small></div>'
+        );
+      })
+      .join('');
+    collected.forEach(i => art('collect-art-' + i, i));
+    $('collected').textContent = collected.length + ' / ' + E.shapes.length + ' shapes discovered';
+    show('album');
+  };
+
+  $('album-close').onclick = () => show('album', false);
+
+  function advanceLevel() {
+    level = sanitizeLevel(level + 1);
+    start();
+  }
+
+  function win() {
+    const s = E.shapes[g.shapeIndex];
+    const fresh = !collected.includes(g.shapeIndex);
+    if (fresh) collected.push(g.shapeIndex);
+    level = sanitizeLevel(level + 1);
+    persistState();
+    $('win-title').textContent = s.name + ' unlocked!';
+    $('collect-status').textContent = fresh
+      ? 'New addition to your collection'
+      : 'Another lovely ' + s.name.toLowerCase() + ' solved';
+    $('wintext').textContent = 'Level ' + (level - 1) + ' · ' + hearts + ' hearts left';
+    art('win-art', g.shapeIndex);
+    show('win');
+    tone(880, 0.3);
+    confetti();
+  }
+
+  $('next').onclick = () => {
+    show('win', false);
+    start();
+  };
+
+  $('winhome').onclick = () => {
+    show('win', false);
+    start();
+    show('menu');
+  };
+
+  function confetti() {
+    if (confettiRafId) {
+      cancelAnimationFrame(confettiRafId);
+      confettiRafId = 0;
+    }
+
+    const c = $('confetti');
+    const p = c.getContext('2d');
+    let cw = (c.width = window.innerWidth);
+    let ch = (c.height = window.innerHeight);
+    const r = E.rng(level);
+    const colors = ['#e8be68', '#ee9f9a', '#82b398', '#b8a2d2'];
+
+    const bits = Array.from({ length: 70 }, () => ({
+      x: r() * cw,
+      y: r() * ch - ch,
+      v: 1 + r() * 3,
+      a: r() * 6,
+      col: colors[Math.floor(r() * colors.length)]
+    }));
+
+    let last = performance.now();
+
+    function frame(t) {
+      if (!$('win').classList.contains('show')) {
+        confettiRafId = 0;
+        return;
+      }
+      if (pausedByHost) {
+        last = t;
+        confettiRafId = requestAnimationFrame(frame);
+        return;
+      }
+      if (c.width !== window.innerWidth || c.height !== window.innerHeight) {
+        cw = c.width = window.innerWidth;
+        ch = c.height = window.innerHeight;
+      }
+      const dt = Math.min(3, (t - last) / 16.67);
+      last = t;
+
+      p.clearRect(0, 0, cw, ch);
+      for (const b of bits) {
+        b.y += b.v * dt;
+        if (b.y > ch + 15) b.y = -15;
+        p.save();
+        p.translate(b.x, b.y);
+        p.rotate(b.a + t / 1000);
+        p.fillStyle = b.col;
+        p.fillRect(-3, -5, 6, 10);
+        p.restore();
+      }
+
+      confettiRafId = requestAnimationFrame(frame);
+    }
+
+    confettiRafId = requestAnimationFrame(frame);
+  }
+
+  document.addEventListener('pointerup', () => {
+    resumeAudio();
+  });
+
+  document.addEventListener('keydown', e => {
+    if (pausedByHost) return;
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON') return;
+    if (document.querySelector('.overlay.show')) return;
+
+    if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) {
+      e.preventDefault();
+      if (!arrows.length) return;
+      const i = arrows.findIndex(item => item.id === keyboardId);
+      const step = ['ArrowLeft', 'ArrowUp'].includes(e.key) ? -1 : 1;
+      keyboardId = arrows[(i + step + arrows.length) % arrows.length]?.id ?? -1;
+      draw();
+    } else if (e.key === 'Enter' && keyboardId >= 0) {
+      e.preventDefault();
+      act(keyboardId);
+    } else if (e.key.toLowerCase() === 'h') {
+      $('hint').click();
+    } else if (e.key.toLowerCase() === 'z') {
+      $('zoom').click();
+    } else if (e.key.toLowerCase() === 'g') {
+      $('guide').click();
+    }
+  });
+
+  window.addEventListener('resize', resize);
+
+  P.bindLifecycle({
+    onPause: () => {
+      pausedByHost = true;
+      activePointers.clear();
+      gesture = null;
+      if (audio && audio.state === 'running') {
+        audio.suspend().catch(() => {});
+      }
+      persistState();
+    },
+    onResume: () => {
+      pausedByHost = false;
+      resumeAudio();
+      draw();
+    }
+  });
+
+  (async function boot() {
+    const loaded = await P.loadState({
+      level: 1,
+      sound: true,
+      vibration: true,
+      dark: false,
+      collected: []
+    });
+    level = sanitizeLevel(loaded.level);
+    sound = Boolean(loaded.sound);
+    vibration = Boolean(loaded.vibration);
+    dark = Boolean(loaded.dark);
+    collected = sanitizeCollected(loaded.collected);
+
+    P.initAudio(ytEnabled => {
+      syncAudioState(ytEnabled);
+    });
+
+    start();
+    // Main menu is immediately interactive on boot, so signal gameReady right after initial render.
+    P.gameReady();
+  })();
+  </script>
+</body>
+</html>
+```[cite: 2]
